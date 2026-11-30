@@ -104,7 +104,10 @@ public class Subaru : PlaceholderCharacterModel, IModCharacterEpochTimelineRequi
     // 我们本来就不做商人形象，直接不提供这条路径最干净。
 
     /// <summary>休息处（篝火）的立绘。不设置的话显示原版角色（铁甲战士）。</summary>
-    public override string CustomRestSiteAnimPath => "res://Subaru/scenes/rest_site/subaru_rest.tscn";
+    // 2026-11-29：换成静态坐姿图（Node2D + Sprite2D），旧的 Spine 版 subaru_rest.tscn 留着回滚。
+    // 场景参数沿用绫小路（实力至上 mod）已在本机验证过的静态稿：Sprite2D 0.35 倍、偏移 (79.225,-33.775)，
+    // 贴图同为 728×803（同一批 ImageGen 图按 0.6096 缩过），所以两边落点一致。
+    public override string CustomRestSiteAnimPath => "res://Subaru/scenes/rest_site/subaru_rest_static.tscn";
 
     // CustomCharacterModel 要求实现：打建筑师时的特效路径，我们先给空列表（没有专属特效）
     public override List<string> GetArchitectAttackVfx() => [];

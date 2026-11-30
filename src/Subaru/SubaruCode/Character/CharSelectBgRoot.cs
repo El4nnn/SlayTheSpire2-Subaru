@@ -3,6 +3,7 @@ using Godot;
 using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Audio;
 using MegaCrit.Sts2.Core.Saves;
+using MegaCrit.Sts2.Core.Nodes.Screens.CharacterSelect;
 
 namespace Subaru.SubaruCode.Character;
 
@@ -37,7 +38,47 @@ public partial class CharSelectBgRoot : Control
     private static int _lastIndex = -1;
 
     private TextureRect[] _cards = Array.Empty<TextureRect>();
+    private const string NatsumiBackgroundPath = "res://Subaru/images/charui/char_select/natsumi_background.png";
+
     private TextureRect _bg;
+    private TextureRect _natsumiBackground;
+    private const float NatsumiCropHeight = 900f;
+    private const string NatsumiBackgroundShader = """
+        shader_type canvas_item;
+        render_mode unshaded;
+
+        uniform float viewport_aspect = 1.7777778;
+        uniform float crop_height = 900.0;
+        varying vec4 tint;
+
+        void vertex() {
+            tint = COLOR;
+        }
+
+        void fragment() {
+            vec2 size = 1.0 / TEXTURE_PIXEL_SIZE;
+            float width = crop_height * viewport_aspect;
+            vec2 pixel = vec2((UV.x - 0.5) * width + size.x * 0.5, UV.y * crop_height);
+            float boundary = clamp(pixel.x, 0.5, size.x - 0.5);
+            float distance_to_art = abs(pixel.x - boundary);
+            float inside_direction = boundary < size.x * 0.5 ? 1.0 : -1.0;
+            float strip = 1.0 - abs(mod(distance_to_art / 28.0, 2.0) - 1.0);
+            float reflection = boundary + inside_direction * strip * 28.0;
+            vec4 art = texture(TEXTURE, vec2(reflection, max(0.5, pixel.y)) * TEXTURE_PIXEL_SIZE);
+            if (distance_to_art > 0.0) {
+                float paper_x = boundary + inside_direction * 18.0;
+                vec2 step_y = vec2(0.0, 37.0);
+                vec2 paper_uv = vec2(paper_x, pixel.y);
+                vec4 paper = (texture(TEXTURE, (paper_uv - step_y) * TEXTURE_PIXEL_SIZE)
+                    + 2.0 * texture(TEXTURE, paper_uv * TEXTURE_PIXEL_SIZE)
+                    + texture(TEXTURE, (paper_uv + step_y) * TEXTURE_PIXEL_SIZE)) * 0.25;
+                art = mix(art, paper, smoothstep(8.0, 110.0, distance_to_art));
+            }
+            COLOR = art * tint;
+        }
+        """;
+
+    private ShaderMaterial _natsumiBackgroundMaterial;
     private VideoStreamPlayer _intro;
     private int _index;
     private double _acc;
@@ -70,11 +111,129 @@ public partial class CharSelectBgRoot : Control
     /// <summary>卡片在设计坐标里的左上角。</summary>
     private static readonly Vector2 CardOffset = new(380f, 60f);
 
+    private Button _skinPicker;
+
+    private void SetupSkinPicker()
+    {
+        if (!IsInsideTree() || _skinPicker != null)
+            return;
+
+        var host = GetParent();
+        while (host != null && host is not NCharacterSelectScreen)
+            host = host.GetParent();
+        if (host is not NCharacterSelectScreen screen)
+            return;
+
+        _skinPicker = new Button
+        {
+            Name = "SubaruSkinPicker",
+            ToggleMode = true,
+            MouseFilter = MouseFilterEnum.Stop,
+        };
+        screen.AddChild(_skinPicker);
+        _skinPicker.SetAnchorsPreset(LayoutPreset.Center);
+        _skinPicker.OffsetLeft = -136f;
+        _skinPicker.OffsetRight = 136f;
+        _skinPicker.OffsetTop = -28f;
+        _skinPicker.OffsetBottom = 28f;
+        _skinPicker.SetPressedNoSignal(NatsumiSkinVisual.Enabled);
+        _skinPicker.Toggled += enabled =>
+        {
+            NatsumiSkinVisual.SetEnabled(enabled);
+            RefreshSkinBackground();
+            RefreshSkinPicker();
+        };
+        VisibilityChanged += UpdateSkinPickerVisibility;
+        RefreshSkinPicker();
+        UpdateSkinPickerVisibility();
+    }
+
+    private void UpdateSkinPickerVisibility()
+    {
+        if (GodotObject.IsInstanceValid(_skinPicker))
+            _skinPicker.Visible = IsVisibleInTree();
+    }
+
+    private void RefreshSkinPicker()
+    {
+        var enabled = NatsumiSkinVisual.Enabled;
+        var language = TranslationServer.GetLocale();
+        var chinese = language.StartsWith("zh", StringComparison.Ordinal);
+        var japanese = language.StartsWith("ja", StringComparison.Ordinal);
+        _skinPicker.Text = chinese
+            ? (enabled ? "外观 · 夏美" : "外观 · 菜月昴")
+            : japanese
+                ? (enabled ? "外見 · ナツミ" : "外見 · スバル")
+                : (enabled ? "Skin · Natsumi" : "Skin · Subaru");
+    }
+
+    private void SetupSkinBackground()
+    {
+        var art = GD.Load<Texture2D>(NatsumiBackgroundPath);
+        if (art == null)
+            return;
+
+        _natsumiBackgroundMaterial = new ShaderMaterial
+        {
+            Shader = new Shader { Code = NatsumiBackgroundShader },
+        };
+        _natsumiBackgroundMaterial.SetShaderParameter("crop_height", NatsumiCropHeight);
+        _natsumiBackground = new TextureRect
+        {
+            Name = "NatsumiBackground",
+            Texture = art,
+            Material = _natsumiBackgroundMaterial,
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.Scale,
+            MouseFilter = MouseFilterEnum.Ignore,
+            Visible = false,
+        };
+        AddChild(_natsumiBackground);
+        MoveChild(_natsumiBackground, 0);
+    }
+
+    private void LayoutSkinBackground()
+    {
+        if (_natsumiBackground == null)
+            return;
+
+        var viewport = GetViewportRect();
+        if (viewport.Size.X <= 1f || viewport.Size.Y <= 1f)
+            return;
+
+        _natsumiBackgroundMaterial.SetShaderParameter("viewport_aspect", viewport.Size.X / viewport.Size.Y);
+
+        var viewportToLocal = GetGlobalTransformWithCanvas().AffineInverse();
+        var topLeft = viewportToLocal * viewport.Position;
+        var bottomRight = viewportToLocal * viewport.End;
+        _natsumiBackground.Position = topLeft;
+        _natsumiBackground.Size = bottomRight - topLeft;
+    }
+
+    private void RefreshSkinBackground()
+    {
+        var showNatsumi = _natsumiBackground != null && NatsumiSkinVisual.Enabled;
+        if (_natsumiBackground != null)
+            _natsumiBackground.Visible = showNatsumi;
+        if (_bg != null)
+            _bg.Visible = !showNatsumi;
+        if (showNatsumi)
+        {
+            _intro?.Stop();
+            _intro?.Hide();
+        }
+        else
+        {
+            PlayIntro();
+        }
+    }
+
     public override void _Ready()
     {
         try
         {
             _bg = GetNodeOrNull<TextureRect>("Bg");
+            SetupSkinBackground();
             _intro = GetNodeOrNull<VideoStreamPlayer>("Intro");
             if (_intro != null)
             {
@@ -106,6 +265,7 @@ public partial class CharSelectBgRoot : Control
                 _cards[i].Modulate = new Color(1, 1, 1, i == _index ? 1f : 0f);
             }
 
+            Callable.From(SetupSkinPicker).CallDeferred();
             _started = true;
             ApplyLayout();
             // 首帧时控件可能还没被父节点排版好，等一帧再算一次
@@ -115,8 +275,8 @@ public partial class CharSelectBgRoot : Control
             if (vp != null)
                 vp.SizeChanged += ApplyLayout;
 
-            // 音乐跟视频同一时刻起（StartMusic 在 PlayIntro 里调）
-            PlayIntro();
+            RefreshSkinBackground();
+            StartMusic();
         }
         catch (Exception e)
         {
@@ -138,6 +298,7 @@ public partial class CharSelectBgRoot : Control
     {
         try
         {
+            LayoutSkinBackground();
             var vpSize = Size;
             if (vpSize.X <= 1f || vpSize.Y <= 1f)
                 vpSize = GetViewportRect().Size;
@@ -372,7 +533,7 @@ public partial class CharSelectBgRoot : Control
     {
         try
         {
-            if (_intro == null)
+            if (_intro == null || _natsumiBackground?.Visible == true)
                 return;
 
             _intro.Stop();
@@ -467,6 +628,13 @@ public partial class CharSelectBgRoot : Control
 
     public override void _ExitTree()
     {
+        VisibilityChanged -= UpdateSkinPickerVisibility;
+        if (GodotObject.IsInstanceValid(_skinPicker))
+        {
+            _skinPicker.Hide();
+            _skinPicker.QueueFree();
+        }
+        _skinPicker = null;
         try
         {
             _tween?.Kill();

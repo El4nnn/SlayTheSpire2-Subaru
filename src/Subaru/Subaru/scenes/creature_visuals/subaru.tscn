@@ -1,9 +1,11 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://SubaruCode/Character/SubaruVisualsRoot.cs" id="1_root"]
 [ext_resource type="SpineSkeletonDataResource" path="res://Subaru/animations/characters/subaru/subaru_skel_data.tres" id="2_skel"]
 
 
+
+[ext_resource type="Script" path="res://SubaruCode/Character/NatsumiSkinVisual.cs" id="3_skin"]
 
 [node name="Subaru" type="Node2D"]
 script = ExtResource("1_root")
@@ -36,3 +38,9 @@ position = Vector2(0, -140)
 [node name="IntentPos" type="Marker2D" parent="."]
 unique_name_in_owner = true
 position = Vector2(0, -300)
+
+[node name="NatsumiSkin" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(0, -159)
+scale = Vector2(0.21, 0.21)
+script = ExtResource("3_skin")

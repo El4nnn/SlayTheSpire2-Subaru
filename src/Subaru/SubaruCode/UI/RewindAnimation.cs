@@ -1,3 +1,4 @@
+using Subaru.SubaruCode.Character;
 using System;
 using System.Threading.Tasks;
 using Godot;
@@ -66,6 +67,7 @@ public static class RewindAnimation
         // 血条伪装必须在任何退出路径上撤掉，否则会一直停在「0 血 + 紫色」
         Action restoreHealth = null;
         var healthRestored = false;
+        NatsumiSkinVisual natsumi = null;
 
         try
         {
@@ -104,6 +106,8 @@ public static class RewindAnimation
             // 用「紫光 A 已经亮了多久」来扣时间，保证切点对齐的是挨打那一刻，
             // 而不是进入这个协程的时刻（两者之间隔着几次 await）。
             var remain = KneeCutTime - RewindVisuals.ElapsedSinceDeathFlash;
+            if (NatsumiSkinVisual.Find(node) is { } skin && skin.BeginRewind(remain))
+                natsumi = skin;
             if (remain > 0)
                 await WaitSeconds(remain);
 
@@ -137,10 +141,11 @@ public static class RewindAnimation
             anim.SetAnimation(IdleAnim, true, Track);
 
             // 最后把黑幕淡掉，露出已经站好的角色
+            natsumi?.Revive();
             RewindVisuals.RevealFromBlackout(0.25);
 
             // 等黑幕淡完再恢复血条：整个死亡动画期间数字都是 0
-            await WaitSeconds(0.35);
+            await WaitSeconds(natsumi == null ? 0.35 : NatsumiSkinVisual.ReviveDuration);
             restoreHealth?.Invoke();
             healthRestored = true;
 
@@ -165,6 +170,8 @@ public static class RewindAnimation
             try
             {
                 // 正常情况下切 idle 之前已经复位过，这里是异常/提前 return 的兜底
+                if (GodotObject.IsInstanceValid(natsumi))
+                    natsumi.EndRewind();
                 if (hasAnim && anim.IsValid)
                     anim.SetTimeScale(1f);
             }

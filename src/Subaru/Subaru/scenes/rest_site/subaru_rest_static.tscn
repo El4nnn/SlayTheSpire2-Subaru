@@ -1,0 +1,42 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Texture2D" path="res://Subaru/images/characters/subaru_rest_site.png" id="1_rest"]
+
+[node name="SubaruRestSite" type="Node2D"]
+
+[node name="Visuals" type="Sprite2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(79.225, -33.775)
+scale = Vector2(0.35, 0.35)
+texture = ExtResource("1_rest")
+
+[node name="ControlRoot" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+
+[node name="Hitbox" type="Control" parent="ControlRoot"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = -18.0
+offset_top = -255.0
+offset_right = 298.0
+offset_bottom = 184.0
+
+[node name="ThoughtBubbleLeft" type="Control" parent="ControlRoot"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 61.0
+offset_top = -241.0
+offset_right = 61.0
+offset_bottom = -241.0
+mouse_filter = 2
+
+[node name="ThoughtBubbleRight" type="Control" parent="ControlRoot"]
+unique_name_in_owner = true
+layout_mode = 0
+offset_left = 212.0
+offset_top = -233.0
+offset_right = 212.0
+offset_bottom = -233.0
+mouse_filter = 2
