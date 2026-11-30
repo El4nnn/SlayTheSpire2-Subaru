@@ -138,6 +138,13 @@ public static class KillEffect
     private const string SilhouettePath = "res://Subaru/images/vfx/kill_silhouette.png";
 
     /// <summary>
+    /// 夏美皮肤的剪影（2026-11-30）：重击第 8 帧（挥臂最开那一下）烤的白色 alpha 图，
+    /// 画布同为 360×480、同高 344px，只有包围盒不同。皮肤开关见
+    /// <see cref="Character.NatsumiSkinVisual.Enabled"/>。
+    /// </summary>
+    private const string SilhouettePathNatsumi = "res://Subaru/images/vfx/kill_silhouette_natsumi.png";
+
+    /// <summary>
     /// 剪影贴图的画布尺寸与「实际画面占的区域」（贴图里非透明部分的包围盒，360×480 画布坐标）。
     /// 用来把剪影摆到游戏给的可视矩形里：缩放按高度算，位置让两边的「内容中心」对齐。
     /// </summary>
@@ -147,6 +154,12 @@ public static class KillEffect
     private const float SilArtY0 = 117f;
     private const float SilArtX1 = 343f;
     private const float SilArtY1 = 463f;
+
+    /// <summary>夏美剪影的包围盒（同一张 360×480 画布；挥臂那张更宽，缩放会受宽度限制）。</summary>
+    private const float SilNatArtX0 = 19f;
+    private const float SilNatArtY0 = 117f;
+    private const float SilNatArtX1 = 341f;
+    private const float SilNatArtY1 = 463f;
 
     /// <summary>
     /// 最后的手动微调倍数（1 = 完全按实测矩形）。位置/大小如果还差一点，只改这个数。
@@ -701,13 +714,21 @@ public static class KillEffect
             if (visuals == null || !GodotObject.IsInstanceValid(visuals))
                 return null;
 
-            if (!ResourceLoader.Exists(SilhouettePath))
+            // 皮肤：夏美会换成本人剪影（2026-11-30）；其余情况一律用昴的。
+            var natsumi = Subaru.SubaruCode.Character.NatsumiSkinVisual.Enabled;
+            var silPath = natsumi ? SilhouettePathNatsumi : SilhouettePath;
+            var artX0 = natsumi ? SilNatArtX0 : SilArtX0;
+            var artY0 = natsumi ? SilNatArtY0 : SilArtY0;
+            var artX1 = natsumi ? SilNatArtX1 : SilArtX1;
+            var artY1 = natsumi ? SilNatArtY1 : SilArtY1;
+
+            if (!ResourceLoader.Exists(silPath))
             {
-                GD.PushWarning("[Subaru] kill effect: silhouette texture missing, fallback to live clone");
+                GD.PushWarning($"[Subaru] kill effect: silhouette texture missing ({silPath}), fallback to live clone");
                 return CloneLiveVisuals(creature, parent, material);
             }
 
-            var tex = GD.Load<Texture2D>(SilhouettePath);
+            var tex = GD.Load<Texture2D>(silPath);
             if (tex == null)
             {
                 GD.PushWarning("[Subaru] kill effect: silhouette texture load failed");
@@ -731,10 +752,10 @@ public static class KillEffect
             var rect = VisualRect(cnode, visuals, out var rectSource);
             if (rectSource != "none")
             {
-                var artH = SilArtY1 - SilArtY0;
-                var artW = SilArtX1 - SilArtX0;
+                var artH = artY1 - artY0;
+                var artW = artX1 - artX0;
                 var s = Mathf.Min(rect.Size.Y / artH, rect.Size.X / artW) * SilScaleTweak;
-                var artCenter = new Vector2((SilArtX0 + SilArtX1) * 0.5f, (SilArtY0 + SilArtY1) * 0.5f);
+                var artCenter = new Vector2((artX0 + artX1) * 0.5f, (artY0 + artY1) * 0.5f);
                 var texCenter = new Vector2(SilCanvasW * 0.5f, SilCanvasH * 0.5f);
                 var pos = rect.GetCenter() - (artCenter - texCenter) * s;
 
