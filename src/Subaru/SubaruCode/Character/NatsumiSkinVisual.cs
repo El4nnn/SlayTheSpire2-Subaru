@@ -14,6 +14,9 @@ public partial class NatsumiSkinVisual : Sprite2D
     private const string FramePath = "res://Subaru/images/skins/natsumi_battle";
     private const int ActionKeyFrames = 8;
     private const int ActionFrames = ActionKeyFrames * 2 - 1;
+
+    /// <summary>施法动作的倍速（2026-11-30 用户定 1.5 倍；基础帧时长 .1s / 1.5）。</summary>
+    private const double CastSpeed = 1.5;
     private static readonly double[] AttackTiming = { .20, .24, .32, .14, .14, .26, .30, .20 };
     private readonly System.Collections.Generic.Dictionary<string, Texture2D[]> _clips = new();
     private string _clip = "idle";
@@ -133,6 +136,7 @@ public partial class NatsumiSkinVisual : Sprite2D
             var duration = _clip switch
             {
                 "attack" => AttackTiming[_frame / 2],
+                "cast" => .1 / CastSpeed,
                 "fall" => _fallDuration / ActionKeyFrames,
                 "revive" => ReviveDuration / ActionKeyFrames,
                 _ => .1,
