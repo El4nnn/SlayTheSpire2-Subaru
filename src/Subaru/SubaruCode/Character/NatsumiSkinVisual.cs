@@ -16,8 +16,8 @@ public partial class NatsumiSkinVisual : Sprite2D
     private const int ActionFrames = ActionKeyFrames * 2 - 1;
 
     /// <summary>
-    /// 整体动画倍速（2026-11-30 用户定：所有动作 1.5 倍）。
-    /// 例外：<c>fall</c> 的时长由「黑幕前剩余时间」决定，不参与加速，否则会提前放完定格。
+    /// 整体动画倍速（2026-11-30 用户定：动作 1.5 倍）。
+    /// 例外：<c>fall</c> 的时长由「黑幕前剩余时间」决定；<c>idle</c> 按用户要求保持原速 1.60s 循环。
     /// </summary>
     public const double ActionSpeed = 1.5;
     private static readonly double[] AttackTiming = { .20, .24, .32, .14, .14, .26, .30, .20 };
@@ -147,7 +147,8 @@ public partial class NatsumiSkinVisual : Sprite2D
             };
             if (_clip != "idle" && !lastFrame)
                 duration *= .5;
-            if (_clip != "fall")
+            // 倒地绑黑幕剩余时间、待机按用户要求保持原速（1.60s 循环），都不参与整体加速
+            if (_clip != "fall" && _clip != "idle")
                 duration /= ActionSpeed;
             if (_elapsed < duration)
                 return;
