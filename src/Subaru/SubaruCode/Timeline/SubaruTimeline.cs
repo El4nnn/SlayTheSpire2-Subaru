@@ -64,6 +64,13 @@ public static class SubaruTimeline
                 .Epoch<SubaruWitchEndEpoch>()
                 .ModEpochAutoTimelineSlot<SubaruWitchEndEpoch>(witchEra)
                 .UnlockEpochAfterWinAs<Character.Subaru, SubaruWitchEndEpoch>()
+                // 2026-11-30：RitsuLib 0.6.16 新增了独立的「通关后角色解锁纪元」注册表
+                // （PostRunCharacterUnlockEpochsByCharacterId）。只挂上面那条旧规则时，
+                // 这份新表对昴是空的 → 每次通关都会警告
+                // "has no registered post-run character-unlock epoch ... (no-op for this character)"。
+                // 语义与 UnlockEpochAfterWinAs 相同（以昴通关 → 给 WitchEnd），两条并存幂等：
+                // 旧规则先发，新规则查到 IsEpochObtained 就跳过，不会重复播特效。
+                .UnlockCharacterAfterRunAs<Character.Subaru, SubaruWitchEndEpoch>()
                 .Epoch<SubaruLoveEpoch>()
                 .ModEpochAutoTimelineSlot<SubaruLoveEpoch>(loveEra)
                 .Epoch<SubaruSwordWolfEpoch>()
