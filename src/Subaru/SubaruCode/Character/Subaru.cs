@@ -121,10 +121,18 @@ public class Subaru : PlaceholderCharacterModel, IModCharacterEpochTimelineRequi
             return icon;
         }
     }
-    public override string CustomIconTexturePath => "character_icon_char_name.png".CharacterUiPath();
+    // 局内小头像 / 地图标记（2026-11-30）：夏美皮肤时换成她的脸（512×512，同一套裁剪）。
+    private const string IconFile = "character_icon_char_name.png";
+    private const string IconFileNatsumi = "character_icon_natsumi.png";
+    private const string MapMarkerFile = "map_marker_char_name.png";
+    private const string MapMarkerFileNatsumi = "map_marker_natsumi.png";
+
+    public override string CustomIconTexturePath =>
+        (NatsumiSkinVisual.Enabled ? IconFileNatsumi : IconFile).CharacterUiPath();
     public override string CustomCharacterSelectIconPath => "char_select_char_name.png".CharacterUiPath();
     public override string CustomCharacterSelectLockedIconPath => "char_select_char_name_locked.png".CharacterUiPath();
-    public override string CustomMapMarkerPath => "map_marker_char_name.png".CharacterUiPath();
+    public override string CustomMapMarkerPath =>
+        (NatsumiSkinVisual.Enabled ? MapMarkerFileNatsumi : MapMarkerFile).CharacterUiPath();
 
     /// <summary>
     /// 战斗内的能量球：BaseLib 用「层号 → 图片路径」的函数把五张图叠起来
