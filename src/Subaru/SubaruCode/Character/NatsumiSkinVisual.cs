@@ -15,8 +15,11 @@ public partial class NatsumiSkinVisual : Sprite2D
     private const int ActionKeyFrames = 8;
     private const int ActionFrames = ActionKeyFrames * 2 - 1;
 
-    /// <summary>施法动作的倍速（2026-11-30 用户定 1.5 倍；基础帧时长 .1s / 1.5）。</summary>
-    private const double CastSpeed = 1.5;
+    /// <summary>
+    /// 整体动画倍速（2026-11-30 用户定：所有动作 1.5 倍）。
+    /// 例外：<c>fall</c> 的时长由「黑幕前剩余时间」决定，不参与加速，否则会提前放完定格。
+    /// </summary>
+    public const double ActionSpeed = 1.5;
     private static readonly double[] AttackTiming = { .20, .24, .32, .14, .14, .26, .30, .20 };
     private readonly System.Collections.Generic.Dictionary<string, Texture2D[]> _clips = new();
     private string _clip = "idle";
@@ -92,7 +95,9 @@ public partial class NatsumiSkinVisual : Sprite2D
         return (creature.Visuals as Node)?.FindChild("NatsumiSkin", true, false) as NatsumiSkinVisual;
     }
 
-    internal const double ReviveDuration = .8;
+    private const double BaseReviveDuration = .8;
+
+    internal static double ReviveDuration => BaseReviveDuration / ActionSpeed;
 
     internal bool BeginRewind(double fallDuration)
     {
@@ -136,13 +141,14 @@ public partial class NatsumiSkinVisual : Sprite2D
             var duration = _clip switch
             {
                 "attack" => AttackTiming[_frame / 2],
-                "cast" => .1 / CastSpeed,
                 "fall" => _fallDuration / ActionKeyFrames,
-                "revive" => ReviveDuration / ActionKeyFrames,
+                "revive" => BaseReviveDuration / ActionKeyFrames,
                 _ => .1,
             };
             if (_clip != "idle" && !lastFrame)
                 duration *= .5;
+            if (_clip != "fall")
+                duration /= ActionSpeed;
             if (_elapsed < duration)
                 return;
 
